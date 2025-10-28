@@ -1,0 +1,38 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import from_json, col, window, avg, count, to_timestamp
+from pyspark.sql.types import StructType, StructField, StringType, IntegerType, TimestampType
+
+spark = SparkSession.builder.appName("PatientsStreamingAnalysis").getOrCreate()
+spark.sparkContext.setLogLevel("WARN")
+
+schema = StructType([
+    StructField("patient_id", IntegerType()),
+    StructField("name", StringType()),
+    StructField("age", IntegerType()),
+    StructField("arrival_date", StringType()),
+    StructField("departure_date", StringType()),
+    StructField("service", StringType()),
+    StructField("satisfaction", IntegerType()),
+    StructField("timestamp", IntegerType())
+])
+
+df = spark.readStream.format("kafka") \
+    .option("kafka.bootstrap.servers", "localhost:9092") \
+    .option("subscribe", "patients_stream") \
+    .option("startingOffsets", "latest") \
+    .load()
+
+parsed = df.select(from_json(col("value").cast("string"), schema).alias("data")).select("data.*")
+parsed = parsed.withColumn("event_time", to_timestamp(col("timestamp")))
+
+windowed = parsed.groupBy(
+    window(col("event_time"), "1 minute"),
+    col("service")
+).agg(
+    count("*").alias("Pacientes_minuto"),
+    avg("age").alias("Edad_promedio"),
+    avg("satisfaction").alias("Satisfaccion_promedio")
+)
+
+query = windowed.writeStream.outputMode("complete").format("console").option("truncate", False).start()
+query.awaitTermination()

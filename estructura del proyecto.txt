@@ -1,0 +1,14 @@
+📦 hospital-bed-management-spark
+ ┣ 📁 data/
+ ┃ ┣ patients.csv
+ ┃ ┣ staff.csv
+ ┃ ┣ staff_schedule.csv
+ ┃ ┗ services_weekly.csv
+ ┣ 📁 scripts/
+ ┃ ┣ batch_hospital_analysis.py
+ ┃ ┣ kafka_producer_patients_stream.py
+ ┃ ┗ spark_streaming_patients_consumer.py
+ ┣ 📁 output/
+ ┃ ┗ resultados.csv
+ ┣ 📄 README.md
+ ┗ 📄 requirements.txt

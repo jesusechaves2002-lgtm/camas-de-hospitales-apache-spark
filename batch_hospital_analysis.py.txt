@@ -1,0 +1,25 @@
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col, avg, count, datediff
+
+spark = SparkSession.builder.appName("HospitalBatchAnalysis").getOrCreate()
+
+patients = spark.read.csv("/home/vboxuser/data/patients.csv", header=True, inferSchema=True)
+staff = spark.read.csv("/home/vboxuser/data/staff.csv", header=True, inferSchema=True)
+schedule = spark.read.csv("/home/vboxuser/data/staff_schedule.csv", header=True, inferSchema=True)
+services = spark.read.csv("/home/vboxuser/data/services_weekly.csv", header=True, inferSchema=True)
+
+# Limpieza y análisis
+avg_age = patients.select(avg(col("age")).alias("Promedio_edad"))
+avg_age.show()
+
+stay = patients.withColumn("dias_estancia", datediff(col("departure_date"), col("arrival_date")))
+avg_stay = stay.select(avg("dias_estancia").alias("Promedio_dias_estancia"))
+avg_stay.show()
+
+by_service = patients.groupBy("service").agg(
+    count("*").alias("Pacientes_por_servicio"),
+    avg("satisfaction").alias("Satisfaccion_promedio")
+)
+by_service.show()
+
+spark.stop()
